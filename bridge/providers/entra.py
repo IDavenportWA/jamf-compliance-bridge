@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import time
 from typing import Optional
+from urllib.parse import quote
 
 import requests
 
@@ -66,8 +67,10 @@ class EntraProvider(IdentityProvider):
         return members
 
     def resolve_user_id(self, email: str) -> Optional[str]:
-        resp = self._session.get(f"{GRAPH}/users/{email}", headers=self._headers(),
-                                 timeout=self._timeout)
+        # UPNs can contain characters that are significant in a URL path, so
+        # the value is percent-encoded rather than interpolated directly.
+        resp = self._session.get(f"{GRAPH}/users/{quote(email, safe='')}",
+                                 headers=self._headers(), timeout=self._timeout)
         if resp.status_code == 404:
             return None
         resp.raise_for_status()

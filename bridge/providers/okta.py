@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from typing import Optional
+from urllib.parse import quote
 
 import requests
 
@@ -45,7 +46,10 @@ class OktaProvider(IdentityProvider):
 
     def resolve_user_id(self, email: str) -> Optional[str]:
         # Okta accepts login/email as a user identifier on the read endpoint.
-        resp = self._session.get(f"{self.org_url}/api/v1/users/{email}", timeout=self._timeout)
+        # Logins can contain '+' and other URL-significant characters, so the
+        # value is percent-encoded rather than dropped into the path as-is.
+        resp = self._session.get(f"{self.org_url}/api/v1/users/{quote(email, safe='')}",
+                                 timeout=self._timeout)
         if resp.status_code == 404:
             return None
         resp.raise_for_status()

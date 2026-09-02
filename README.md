@@ -78,6 +78,9 @@ Dry run complete. Re-run with --apply to write these changes.
   `--allow-empty`.
 - **Per-provider credentials.** Okta-only runs never need Entra secrets, and vice
   versa. Nothing is hardcoded; credentials load from environment / `.env`.
+- **Tested reconcile logic.** The diff-and-apply engine, including the empty-set
+  guard, has unit tests that run against an in-memory provider — no network, no
+  credentials: `python -m unittest`.
 
 ## Setup
 

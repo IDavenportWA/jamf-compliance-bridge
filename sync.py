@@ -21,13 +21,13 @@ import yaml
 
 from bridge.config import JamfConfig, OktaConfig, EntraConfig
 from bridge.jamf import JamfClient, ComplianceReader
-from bridge.providers import OktaProvider, EntraProvider
+from bridge.providers import IdentityProvider, OktaProvider, EntraProvider
 from bridge.reconcile import reconcile
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 
-def build_provider(name: str):
+def build_provider(name: str) -> IdentityProvider:
     if name == "okta":
         cfg = OktaConfig.from_env()
         return OktaProvider(cfg.org_url, cfg.api_token)
@@ -56,8 +56,8 @@ def main() -> int:
     jamf = JamfClient(**vars(JamfConfig.from_env()))
     reader = ComplianceReader(jamf)
 
-    provider_cache: dict[str, object] = {}
-    email_cache: dict[str, set] = {}
+    provider_cache: dict[str, IdentityProvider] = {}
+    email_cache: dict[str, set[str]] = {}
     results = []
 
     for m in mappings:

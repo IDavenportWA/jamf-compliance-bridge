@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from typing import Any, Iterator, Optional
+from urllib.parse import quote
 
 import requests
 
@@ -48,16 +49,22 @@ class JamfClient:
         return {"Authorization": f"Bearer {self._token}", "Accept": "application/json"}
 
     def get(self, path: str, **kwargs: Any) -> requests.Response:
-        resp = self._session.get(f"{self.base_url}{path}", headers=self._headers(),
-                                 timeout=self._timeout, **kwargs)
+        url = f"{self.base_url}{path}"
+        resp = self._session.get(url, headers=self._headers(), timeout=self._timeout, **kwargs)
+        # One retry on 401 in case the token was revoked server-side.
+        if resp.status_code == 401:
+            logger.info("Received 401; re-authenticating and retrying once.")
+            self._token = None
+            resp = self._session.get(url, headers=self._headers(), timeout=self._timeout, **kwargs)
         resp.raise_for_status()
         return resp
 
-    def _paginate(self, path: str, *, page_size: int = 200) -> Iterator[dict]:
+    def paginate(self, path: str, *, sections: list[str], page_size: int = 200) -> Iterator[dict]:
+        """Yield every record from a paginated Pro API endpoint."""
         page, fetched, total = 0, 0, None
         while True:
             payload = self.get(path, params={"page": page, "page-size": page_size,
-                                             "section": ["GENERAL", "USER_AND_LOCATION"]}).json()
+                                             "section": sections}).json()
             if total is None:
                 total = payload.get("totalCount", 0)
             results = payload.get("results", [])
@@ -71,17 +78,24 @@ class JamfClient:
 
 
 class ComplianceReader:
-    """Reads a Jamf smart computer group and resolves it to user emails."""
+    """Reads a Jamf smart computer group and resolves it to user emails.
+
+    The computer-to-email map is built once per reader and reused, so a config
+    with several mappings pulls the full inventory a single time.
+    """
 
     def __init__(self, client: JamfClient) -> None:
         self.client = client
+        self._email_map_cache: Optional[dict[str, str]] = None
 
     def _resolve_group_id(self, group_ref: str) -> str:
         """Accept either a numeric group id or a group name."""
         if str(group_ref).isdigit():
             return str(group_ref)
-        # Look the group up by name via the Classic API.
-        detail = self.client.get(f"/JSSResource/computergroups/name/{group_ref}").json()
+        # Look the group up by name via the Classic API. Names can contain
+        # spaces and slashes, so the name must be percent-encoded into the path.
+        encoded = quote(group_ref, safe="")
+        detail = self.client.get(f"/JSSResource/computergroups/name/{encoded}").json()
         return str(detail["computer_group"]["id"])
 
     def _member_ids(self, group_id: str) -> set[str]:
@@ -91,14 +105,17 @@ class ComplianceReader:
 
     def _email_map(self) -> dict[str, str]:
         """Map every computer id to its assigned user's email (or username)."""
-        mapping: dict[str, str] = {}
-        for record in self.client._paginate("/api/v1/computers-inventory"):
-            cid = str(record.get("id"))
-            loc = record.get("userAndLocation") or {}
-            email = (loc.get("email") or loc.get("username") or "").strip().lower()
-            if email:
-                mapping[cid] = email
-        return mapping
+        if self._email_map_cache is None:
+            mapping: dict[str, str] = {}
+            for record in self.client.paginate("/api/v1/computers-inventory",
+                                               sections=["GENERAL", "USER_AND_LOCATION"]):
+                cid = str(record.get("id"))
+                loc = record.get("userAndLocation") or {}
+                email = (loc.get("email") or loc.get("username") or "").strip().lower()
+                if email:
+                    mapping[cid] = email
+            self._email_map_cache = mapping
+        return self._email_map_cache
 
     def compliant_emails(self, group_ref: str) -> set[str]:
         """Return the set of user emails whose devices are in the compliant group."""
