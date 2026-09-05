@@ -73,7 +73,7 @@
 
   <rect class="card" x="678" y="150" width="112" height="46" fill="#ece4f2" stroke="#8f78ad"/>
   <text class="lbl" x="734" y="170" text-anchor="middle">Difference</text>
-  <text class="sub" x="734" y="185" tet-anchor="middle">to_remove</text>
+  <text class="sub" x="734" y="185" text-anchor="middle">to_remove</text>
 
   <rect class="card" x="678" y="238" width="112" height="42" fill="#ece4f2" stroke="#b4a0c8"/>
   <text class="lbl" x="734" y="256" text-anchor="middle">Length</text>
