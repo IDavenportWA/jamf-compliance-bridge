@@ -22,7 +22,7 @@ This bridge connects the two:
 ```
 
 Each run reads the compliant devices from Jamf, resolves them to users, and makes
-the target IdP group's membership match — adding newly-compliant users and
+the target IdP group's membership match - adding newly-compliant users and
 removing ones whose devices fell out of compliance.
 
 ## Where this fits
@@ -31,15 +31,15 @@ Jamf ships native connectors (the Intune/Entra device-compliance partner
 integration, and Okta's device assurance). Those are the right choice when they
 fit. This bridge is for the cases they don't: unifying a single Jamf compliance
 signal across **multiple** IdPs, gating on **custom** smart-group logic, or
-running in environments not using the Intune connector — with everything visible
+running in environments not using the Intune connector - with everything visible
 and version-controlled instead of hidden in a console toggle.
 
 ## How it works
 
-1. **Read** — resolve a Jamf smart computer group to its member devices, then map
+1. **Read** - resolve a Jamf smart computer group to its member devices, then map
    each device to its assigned user's email from Jamf inventory.
-2. **Compare** — pull the current members of the target Okta/Entra group.
-3. **Reconcile** — compute the adds and removes needed to make the group match,
+2. **Compare** - pull the current members of the target Okta/Entra group.
+3. **Reconcile** - compute the adds and removes needed to make the group match,
    and (with `--apply`) perform them idempotently.
 
 A mapping file ties Jamf groups to IdP groups. The same Jamf group can drive both
@@ -58,7 +58,7 @@ mappings:
 ## Usage
 
 ```bash
-python sync.py --config mapping.yml            # dry run — prints what would change
+python sync.py --config mapping.yml            # dry run - prints what would change
 python sync.py --config mapping.yml --apply    # apply the changes
 python sync.py --config mapping.yml --provider okta   # limit to one provider
 ```
@@ -81,16 +81,16 @@ Dry run complete. Re-run with --apply to write these changes.
 - **Per-provider credentials.** Okta-only runs never need Entra secrets, and vice
   versa. Nothing is hardcoded; credentials load from environment / `.env`.
 - **Tested reconcile logic.** The diff-and-apply engine, including the empty-set
-  guard, has unit tests that run against an in-memory provider — no network, no
+  guard, has unit tests that run against an in-memory provider - no network, no
   credentials: `python -m unittest`.
 
 ## Setup
 
-1. **Jamf** — create an API Role & Client (Settings → API Roles and Clients) with
+1. **Jamf** - create an API Role & Client (Settings → API Roles and Clients) with
    read access to computers and smart computer groups.
-2. **Okta** — an SSWS API token from a service account allowed to manage group
+2. **Okta** - an SSWS API token from a service account allowed to manage group
    membership.
-3. **Entra** — an app registration with the `GroupMember.ReadWrite.All` and
+3. **Entra** - an app registration with the `GroupMember.ReadWrite.All` and
    `User.Read.All` application permissions (admin-consented).
 4. Install and configure:
    ```bash
@@ -108,7 +108,7 @@ Dry run complete. Re-run with --apply to write these changes.
 
 - **`bridge/providers/base.py`** defines a small `IdentityProvider` interface;
   Okta and Entra are two implementations. Adding Ping, JumpCloud, or Google is
-  one more subclass — the reconcile engine doesn't change.
+  one more subclass - the reconcile engine doesn't change.
 - **`bridge/reconcile.py`** is provider-agnostic and does the set diffing plus the
   safety guard; it's covered by offline unit tests.
 - Email is the join key between Jamf inventory and the IdP directory, so Jamf must
@@ -132,9 +132,9 @@ Covers the reconcile engine, including the empty-set guard that stops a failed J
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).
 
 ## Author
 
-**Isaac Davenport** — IT Systems Engineer specializing in macOS fleet management and IAM
+**Isaac Davenport** - IT Systems Engineer specializing in macOS fleet management and IAM
 [isaacdavenportwa.dev](https://www.isaacdavenportwa.dev) · [LinkedIn](https://www.linkedin.com/in/isaacdavenportwa)

@@ -27,7 +27,7 @@ class ReconcileResult:
     def summary(self) -> str:
         verb = "Applied" if self.applied else "Would change"
         if self.skipped_reason:
-            return f"[{self.provider}] group {self.group_id}: SKIPPED — {self.skipped_reason}"
+            return f"[{self.provider}] group {self.group_id}: SKIPPED - {self.skipped_reason}"
         return (f"[{self.provider}] group {self.group_id}: "
                 f"{verb} +{len(self.to_add)} / -{len(self.to_remove)}")
 

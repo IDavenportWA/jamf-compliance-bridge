@@ -1,7 +1,7 @@
 # The same bridge, built as an Okta Workflow
 
 `sync.py` is the version of this bridge you run from CI. This folder documents the
-**same reconcile contract built as a no-code Okta Workflow** — same inputs, same set
+**same reconcile contract built as a no-code Okta Workflow** - same inputs, same set
 math, same empty-set guard, no Python and no runner to host.
 
 Two implementations of one contract is the point. The Python tool is what you reach
@@ -29,7 +29,7 @@ flow, which is two independent read chains converging on the reconcile cards.
 
 The heart of `bridge/reconcile.py` is two lines of set arithmetic wrapped in a guard.
 Okta Workflows ships `List > Difference` as a native card, so the port is a
-near-literal translation rather than a re-implementation — which is most of why this
+near-literal translation rather than a re-implementation - which is most of why this
 was worth building twice.
 
 ---
@@ -43,7 +43,7 @@ four arguments the CLI does:
 |---|---|---|
 | `jamf_smart_group` | text | positional smart-group name or id |
 | `okta_group_id` | text | `idp_group_id` in `mapping.yml` |
-| `apply` | true/false | `--apply` — **defaults to false**, dry-run |
+| `apply` | true/false | `--apply` - **defaults to false**, dry-run |
 | `allow_empty` | true/false | `--allow-empty` |
 
 Dry-run stays the default in both implementations. Nothing is written unless `apply`
@@ -53,7 +53,7 @@ is explicitly true.
 
 ---
 
-## Run 1 — a normal reconcile
+## Run 1 - a normal reconcile
 
 Jamf reports five compliant Macs; the Okta group currently holds four members, one of
 whom no longer has a compliant device.
@@ -80,14 +80,14 @@ Equivalent to `[okta] group 00g8mac0s...: Would change +2 / -1`. End to end in 9
 
 ---
 
-## Run 2 — the empty-set guard
+## Run 2 - the empty-set guard
 
 This is the failure mode the Python tool calls out in its Safety section, and the one
 worth showing: **Jamf returns zero compliant devices.** A broken smart group, an
-expired API role, a Jamf outage — the naive reconcile would compute
+expired API role, a Jamf outage - the naive reconcile would compute
 `to_remove = all four members` and revoke everyone's access.
 
-A second flow, *Reconcile Jamf Compliance to Okta Group — Empty-Set Guard Demo*, is
+A second flow, *Reconcile Jamf Compliance to Okta Group - Empty-Set Guard Demo*, is
 identical except its simulated Jamf read returns `{"totalCount":0,"results":[]}`:
 
 - compliant count **0**, current count **4**
@@ -103,7 +103,7 @@ The `allow_empty` flag is the deliberate override, same as `--allow-empty`.
 ## Execution history
 
 Both flows run with *Save all data* enabled, so every card's inputs and outputs are
-inspectable per execution — the Workflows equivalent of the Python tool's dry-run
+inspectable per execution - the Workflows equivalent of the Python tool's dry-run
 output, and considerably better for auditing after the fact.
 
 ![Execution history](./04-execution-history.png)
@@ -129,7 +129,7 @@ Being precise about this, because a demo that overstates itself is worse than no
 The swap is two cards on the read side and two on the write side:
 
 1. **Jamf.** Okta Workflows ships **native Jamf Pro API and Jamf Pro Classic API
-   connectors** — no custom HTTP needed. Replace the first `Compose` + `JSON Parse`
+   connectors** - no custom HTTP needed. Replace the first `Compose` + `JSON Parse`
    pair with a Jamf Pro card that reads the smart group's members, keeping the
    `Object Get` → `List Pluck` chain intact. Auth is the same API Roles & Clients
    OAuth2 credential `bridge/jamf.py` uses.
