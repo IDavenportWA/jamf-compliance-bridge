@@ -113,6 +113,9 @@ Dry run complete. Re-run with --apply to write these changes.
   safety guard; it's covered by offline unit tests.
 - Email is the join key between Jamf inventory and the IdP directory, so Jamf must
   have user/email populated (via LDAP, SSO, or an enrollment prompt).
+- **No Python to host?** [docs/okta-workflows](docs/okta-workflows) builds the same
+  reconcile contract as a no-code Okta Workflow: same inputs, same set math, same
+  empty-set guard.
 
 ## Tests
 
@@ -134,4 +137,4 @@ MIT — see [LICENSE](LICENSE).
 ## Author
 
 **Isaac Davenport** — IT Systems Engineer specializing in macOS fleet management and IAM
-[isaacdavenportwa.com](https://isaacdavenportwa.com) · [LinkedIn](https://www.linkedin.com/in/isaacdavenportwa)
+[isaacdavenportwa.dev](https://www.isaacdavenportwa.dev) · [LinkedIn](https://www.linkedin.com/in/isaacdavenportwa)
