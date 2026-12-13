@@ -1,5 +1,7 @@
 # Jamf Compliance Bridge
 
+[![test](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml)
+
 Gate application access on **device compliance** by syncing Jamf Pro smart-group
 membership into **Okta** and **Microsoft Entra ID** groups. Point a Conditional
 Access policy (Entra) or an Authentication Policy (Okta) at the synced group, and
@@ -111,6 +113,14 @@ Dry run complete. Re-run with --apply to write these changes.
   safety guard; it's covered by offline unit tests.
 - Email is the join key between Jamf inventory and the IdP directory, so Jamf must
   have user/email populated (via LDAP, SSO, or an enrollment prompt).
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Covers the reconcile engine, including the empty-set guard that stops a failed Jamf read from emptying an identity group. CI runs them on Python 3.10 and 3.12 on every push.
 
 ## Requirements
 
