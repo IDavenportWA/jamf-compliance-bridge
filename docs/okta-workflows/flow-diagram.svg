@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <title>Jamf Compliance Bridge — Okta Workflows card graph</title>
+  <desc>Two simulated read chains (Jamf inventory and Okta group members) converge on two List Difference cards and two List Length cards, feeding an If/Else empty-set guard.</desc>
+
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b93a7"/>
+    </marker>
+    <style>
+      .lbl  { font-size: 12px; font-weight: 600; fill: #1f2430; }
+      .sub  { font-size: 10px; fill: #5b6478; }
+      .lane { font-size: 11px; font-weight: 700; letter-spacing: .06em; fill: #6b7488; }
+      .note { font-size: 10.5px; fill: #5b6478; }
+      .edge { stroke: #8b93a7; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+      .card { rx: 7; ry: 7; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="420" fill="#fbfbfd"/>
+
+  <!-- trigger -->
+  <rect class="card" x="18" y="176" width="112" height="62" fill="#e8ecf6" stroke="#9fb0d4"/>
+  <text class="lbl" x="74" y="200" text-anchor="middle">API Endpoint</text>
+  <text class="sub" x="74" y="215" text-anchor="middle">jamf_smart_group</text>
+  <text class="sub" x="74" y="228" text-anchor="middle">apply · allow_empty</text>
+
+  <!-- lane labels -->
+  <text class="lane" x="168" y="52">JAMF READ  (SIMULATED)</text>
+  <text class="lane" x="168" y="322">OKTA READ  (SIMULATED)</text>
+
+  <!-- Jamf lane -->
+  <g>
+    <rect class="card" x="168" y="64" width="96" height="46" fill="#e6f0e2" stroke="#9dbf90"/>
+    <text class="lbl" x="216" y="84" text-anchor="middle">Compose</text>
+    <text class="sub" x="216" y="99" text-anchor="middle">inventory JSON</text>
+
+    <rect class="card" x="292" y="64" width="88" height="46" fill="#e4e7ee" stroke="#a3abbd"/>
+    <text class="lbl" x="336" y="84" text-anchor="middle">Parse</text>
+    <text class="sub" x="336" y="99" text-anchor="middle">JSON</text>
+
+    <rect class="card" x="408" y="64" width="88" height="46" fill="#dceef1" stroke="#8fbcc6"/>
+    <text class="lbl" x="452" y="84" text-anchor="middle">Get</text>
+    <text class="sub" x="452" y="99" text-anchor="middle">"results"</text>
+
+    <rect class="card" x="524" y="64" width="112" height="46" fill="#ece4f2" stroke="#b4a0c8"/>
+    <text class="lbl" x="580" y="84" text-anchor="middle">Pluck</text>
+    <text class="sub" x="580" y="99" text-anchor="middle">userAndLocation.email</text>
+  </g>
+
+  <!-- Okta lane -->
+  <g>
+    <rect class="card" x="168" y="334" width="96" height="46" fill="#e6f0e2" stroke="#9dbf90"/>
+    <text class="lbl" x="216" y="354" text-anchor="middle">Compose</text>
+    <text class="sub" x="216" y="369" text-anchor="middle">group members JSON</text>
+
+    <rect class="card" x="292" y="334" width="88" height="46" fill="#e4e7ee" stroke="#a3abbd"/>
+    <text class="lbl" x="336" y="354" text-anchor="middle">Parse</text>
+    <text class="sub" x="336" y="369" text-anchor="middle">JSON</text>
+
+    <rect class="card" x="408" y="334" width="88" height="46" fill="#dceef1" stroke="#8fbcc6"/>
+    <text class="lbl" x="452" y="354" text-anchor="middle">Get</text>
+    <text class="sub" x="452" y="369" text-anchor="middle">"members"</text>
+
+    <rect class="card" x="524" y="334" width="112" height="46" fill="#ece4f2" stroke="#b4a0c8"/>
+    <text class="lbl" x="580" y="354" text-anchor="middle">Pluck</text>
+    <text class="sub" x="580" y="369" text-anchor="middle">profile.email</text>
+  </g>
+
+  <!-- reconcile column -->
+  <rect class="card" x="678" y="86" width="112" height="46" fill="#ece4f2" stroke="#8f78ad"/>
+  <text class="lbl" x="734" y="106" text-anchor="middle">Difference</text>
+  <text class="sub" x="734" y="121" text-anchor="middle">to_add</text>
+
+  <rect class="card" x="678" y="150" width="112" height="46" fill="#ece4f2" stroke="#8f78ad"/>
+  <text class="lbl" x="734" y="170" text-anchor="middle">Difference</text>
+  <text class="sub" x="734" y="185" text-anchor="middle">to_remove</text>
+
+  <rect class="card" x="678" y="238" width="112" height="42" fill="#ece4f2" stroke="#b4a0c8"/>
+  <text class="lbl" x="734" y="256" text-anchor="middle">Length</text>
+  <text class="sub" x="734" y="270" text-anchor="middle">compliant count</text>
+
+  <rect class="card" x="678" y="292" width="112" height="42" fill="#ece4f2" stroke="#b4a0c8"/>
+  <text class="lbl" x="734" y="310" text-anchor="middle">Length</text>
+  <text class="sub" x="734" y="324" text-anchor="middle">current count</text>
+
+  <!-- guard -->
+  <rect class="card" x="838" y="176" width="124" height="90" fill="#fdf0e0" stroke="#d9a865"/>
+  <text class="lbl" x="900" y="199" text-anchor="middle">If / Else</text>
+  <text class="sub" x="900" y="215" text-anchor="middle">empty-set guard</text>
+  <text class="sub" x="900" y="234" text-anchor="middle">compliant == 0</text>
+  <text class="sub" x="900" y="249" text-anchor="middle">→ make no changes</text>
+
+  <!-- edges: trigger into both lanes -->
+  <path class="edge" d="M130 196 C150 196 148 87 168 87"/>
+  <path class="edge" d="M130 218 C150 218 148 357 168 357"/>
+
+  <!-- lane chains -->
+  <path class="edge" d="M264 87 H292"/>
+  <path class="edge" d="M380 87 H408"/>
+  <path class="edge" d="M496 87 H524"/>
+  <path class="edge" d="M264 357 H292"/>
+  <path class="edge" d="M380 357 H408"/>
+  <path class="edge" d="M496 357 H524"/>
+
+  <!-- plucks into reconcile -->
+  <path class="edge" d="M636 87 C660 87 656 109 678 109"/>
+  <path class="edge" d="M636 95 C660 95 656 173 678 173"/>
+  <path class="edge" d="M636 103 C662 103 654 259 678 259"/>
+  <path class="edge" d="M636 349 C660 349 656 173 678 173"/>
+  <path class="edge" d="M636 357 C660 357 656 109 678 109"/>
+  <path class="edge" d="M636 365 C662 365 654 313 678 313"/>
+
+  <!-- lengths into guard -->
+  <path class="edge" d="M790 259 C816 259 818 221 838 221"/>
+
+  <text class="note" x="18" y="404">Reads are Compose cards holding realistic API payloads. Swap in the native Jamf Pro connector and Okta &#8594; List Group Members to go live.</text>
+</svg>
