@@ -1,0 +1,32 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version in the code matches the tag
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "^__version__ = \"$v\"$" bridge/__init__.py || { echo "bridge/__init__.py does not say $v"; exit 1; }
+          grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no [$v] section"; exit 1; }
+
+      - name: Release notes from the changelog
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v h="## [${v}]" 'index($0, h) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > notes.md
+          printf '\n---\n\nFull history: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/%s/CHANGELOG.md)\n' "$GITHUB_REF_NAME" >> notes.md
+          cat notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "jamf-compliance-bridge ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

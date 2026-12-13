@@ -19,6 +19,7 @@ import sys
 
 import yaml
 
+from bridge import __version__
 from bridge.config import JamfConfig, OktaConfig, EntraConfig
 from bridge.jamf import JamfClient, ComplianceReader
 from bridge.providers import IdentityProvider, OktaProvider, EntraProvider
@@ -39,6 +40,7 @@ def build_provider(name: str) -> IdentityProvider:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Jamf compliance to IdP groups.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--config", required=True, help="Path to the mapping YAML.")
     parser.add_argument("--apply", action="store_true",
                         help="Actually write changes (default is a dry run).")

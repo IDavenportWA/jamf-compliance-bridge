@@ -1,6 +1,8 @@
 # Jamf Compliance Bridge
 
 [![test](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/IDavenportWA/jamf-compliance-bridge?label=release)](https://github.com/IDavenportWA/jamf-compliance-bridge/releases/latest)
+[![changelog](https://img.shields.io/badge/changelog-keep_a_changelog-blue)](CHANGELOG.md)
 
 Gate application access on **device compliance** by syncing Jamf Pro smart-group
 membership into **Okta** and **Microsoft Entra ID** groups. Point a Conditional
@@ -124,6 +126,10 @@ python -m unittest discover -s tests -v
 ```
 
 Covers the reconcile engine, including the empty-set guard that stops a failed Jamf read from emptying an identity group. CI runs them on Python 3.10 and 3.12 on every push.
+
+## Versions
+
+Releases are tagged `vX.Y.Z` on the [releases page](https://github.com/IDavenportWA/jamf-compliance-bridge/releases); what changed in each one is in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
