@@ -1,51 +1,42 @@
-# Jamf Compliance Bridge
+<h1 align="center">Jamf Compliance Bridge</h1>
 
-[![test](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml)
-[![release](https://img.shields.io/github/v/release/IDavenportWA/jamf-compliance-bridge?label=release)](https://github.com/IDavenportWA/jamf-compliance-bridge/releases/latest)
-[![changelog](https://img.shields.io/badge/changelog-keep_a_changelog-blue)](CHANGELOG.md)
+<p align="center">Jamf knows which Macs are healthy. Your identity provider decides who gets in. This connects the two.</p>
 
-Gate application access on **device compliance** by syncing Jamf Pro smart-group
-membership into **Okta** and **Microsoft Entra ID** groups. Point a Conditional
-Access policy (Entra) or an Authentication Policy (Okta) at the synced group, and
-only users whose Macs are compliant in Jamf keep access.
+<p align="center"><a href="https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml"><img src="https://github.com/IDavenportWA/jamf-compliance-bridge/actions/workflows/test.yml/badge.svg" alt="Tests"></a> <a href="https://github.com/IDavenportWA/jamf-compliance-bridge/releases/latest"><img src="https://img.shields.io/github/v/release/IDavenportWA/jamf-compliance-bridge?label=latest&color=61D1CB" alt="Latest release"></a> <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-CHANGELOG.md-555" alt="Changelog"></a> <img src="https://img.shields.io/badge/python-3.9%2B-555" alt="Python 3.9+"> <img src="https://img.shields.io/badge/default-dry%20run-555" alt="Dry run by default"></p>
 
-Provider-agnostic, **dry-run by default**, and safe to run on a schedule.
+**Gate app access on device compliance: sync Jamf Pro smart-group membership into Okta and Microsoft Entra ID groups, so only users whose Macs are compliant keep access.**
 
-## The idea
+Point an Okta authentication policy or an Entra Conditional Access policy at the synced group. Each run reads the compliant Macs from Jamf, maps them to their users, and makes the identity group match: newly compliant users are added, and users whose Macs fell out of compliance are removed. It works with either provider, does a **dry run by default**, and is safe to run on a schedule.
 
-Identity providers make access decisions; Jamf knows which devices are healthy.
-This bridge connects the two:
+**Download:** the [latest release](https://github.com/IDavenportWA/jamf-compliance-bridge/releases/latest). What changed in each version is in the [changelog](CHANGELOG.md).
 
-```
-   Jamf smart group                 reconcile               IdP group
-  "Compliant - macOS"   ───────────────────────────▶   "macOS-Compliant"
-   (FileVault on, OS                                   (used by Okta auth
-    current, checked in)                                policy / Entra CA)
+```text
+   Jamf smart group                 reconcile                    identity group              access policy
+  "Compliant - macOS"   ───────────────────────────▶   Okta "macOS-Compliant"   ───▶   Okta authentication policy
+   (FileVault on, OS     device → user email,           Entra "macOS-Compliant"  ───▶   Entra Conditional Access
+    current, checked in)  adds and removes, dry run
 ```
 
-Each run reads the compliant devices from Jamf, resolves them to users, and makes
-the target IdP group's membership match - adding newly-compliant users and
-removing ones whose devices fell out of compliance.
+---
 
 ## Where this fits
 
-Jamf ships native connectors (the Intune/Entra device-compliance partner
-integration, and Okta's device assurance). Those are the right choice when they
-fit. This bridge is for the cases they don't: unifying a single Jamf compliance
-signal across **multiple** IdPs, gating on **custom** smart-group logic, or
-running in environments not using the Intune connector - with everything visible
-and version-controlled instead of hidden in a console toggle.
+Jamf ships native connectors (the Intune and Entra device compliance partner integration, and Okta device assurance). Use them when they fit. This bridge is for the cases they don't cover:
+
+| You need | Why the bridge helps |
+|---|---|
+| One Jamf compliance signal across **several** identity providers | The same smart group can drive an Okta group and an Entra group at once |
+| Compliance defined by **your own** smart-group logic | Any smart group works, not only the connector's built-in checks |
+| No Intune connector in your environment | It talks to the Jamf, Okta and Graph APIs directly |
+| Changes you can review | The mapping is a file in version control, not a toggle hidden in a console |
 
 ## How it works
 
-1. **Read** - resolve a Jamf smart computer group to its member devices, then map
-   each device to its assigned user's email from Jamf inventory.
-2. **Compare** - pull the current members of the target Okta/Entra group.
-3. **Reconcile** - compute the adds and removes needed to make the group match,
-   and (with `--apply`) perform them idempotently.
+1. **Read:** resolve a Jamf smart computer group to its member Macs, then map each Mac to its assigned user's email from Jamf inventory.
+2. **Compare:** pull the current members of the target Okta or Entra group.
+3. **Reconcile:** work out the adds and removes that make the group match, and with `--apply`, make them. Running it twice changes nothing the second time.
 
-A mapping file ties Jamf groups to IdP groups. The same Jamf group can drive both
-an Okta and an Entra group at once:
+A mapping file ties Jamf groups to identity groups:
 
 ```yaml
 mappings:
@@ -60,64 +51,53 @@ mappings:
 ## Usage
 
 ```bash
-python sync.py --config mapping.yml            # dry run - prints what would change
-python sync.py --config mapping.yml --apply    # apply the changes
-python sync.py --config mapping.yml --provider okta   # limit to one provider
+python sync.py --config mapping.yml                    # dry run: prints what would change
+python sync.py --config mapping.yml --apply            # make the changes
+python sync.py --config mapping.yml --provider okta    # one provider only
 ```
 
-Dry-run output:
-```
+Dry-run output (example group IDs):
+
+```text
 [okta]  group 00g1abcd...: Would change +3 / -1
 [entra] group 11111111...: Would change +3 / -1
 
 Dry run complete. Re-run with --apply to write these changes.
 ```
 
-## Safety
+## Safe by design
 
-- **Dry-run by default.** Nothing is written unless you pass `--apply`.
-- **Empty-set guard.** If Jamf returns zero compliant devices (an API hiccup, a
-  broken smart group), the bridge refuses to remove every member of a group and
-  skips it, rather than revoking everyone's access. Override deliberately with
-  `--allow-empty`.
-- **Per-provider credentials.** Okta-only runs never need Entra secrets, and vice
-  versa. Nothing is hardcoded; credentials load from environment / `.env`.
-- **Tested reconcile logic.** The diff-and-apply engine, including the empty-set
-  guard, has unit tests that run against an in-memory provider - no network, no
-  credentials: `python -m unittest`.
+| | |
+|---|---|
+| **Dry run by default** | Nothing is written unless you pass `--apply`. |
+| **Empty-set guard** | If Jamf returns zero compliant Macs (an API hiccup, a broken smart group), the bridge won't empty the group and lock everyone out. It skips that group instead. Override on purpose with `--allow-empty`. |
+| **Credentials per provider** | An Okta-only run never needs Entra secrets, and the other way round. Nothing is hardcoded; credentials load from the environment or `.env`. |
+| **Tested reconcile logic** | The diff-and-apply engine, empty-set guard included, has unit tests against an in-memory provider: no network, no credentials. |
 
 ## Setup
 
-1. **Jamf** - create an API Role & Client (Settings → API Roles and Clients) with
-   read access to computers and smart computer groups.
-2. **Okta** - an SSWS API token from a service account allowed to manage group
-   membership.
-3. **Entra** - an app registration with the `GroupMember.ReadWrite.All` and
-   `User.Read.All` application permissions (admin-consented).
-4. Install and configure:
+1. **Jamf:** create an API Role and Client (Settings > API Roles and Clients) with read access to computers and smart computer groups.
+2. **Okta:** an SSWS API token from a service account allowed to manage group membership.
+3. **Entra:** an app registration with the `GroupMember.ReadWrite.All` and `User.Read.All` application permissions, admin-consented.
+4. **Install and configure:**
+
    ```bash
    git clone https://github.com/IDavenportWA/jamf-compliance-bridge.git
    cd jamf-compliance-bridge
    python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
-   cp .env.example .env          # fill in creds for the providers you use
-   cp examples/mapping.example.yml mapping.yml   # edit group ids
+   cp .env.example .env                          # credentials for the providers you use
+   cp examples/mapping.example.yml mapping.yml   # edit the group ids
    ```
-5. Run a dry run first, confirm the diff looks right, then `--apply`. In
-   production, run it on a schedule (cron, a CI job, or a scheduled function).
+
+5. **Dry run first**, check the diff, then `--apply`. In production, run it on a schedule (cron, a CI job or a scheduled function).
 
 ## Design notes
 
-- **`bridge/providers/base.py`** defines a small `IdentityProvider` interface;
-  Okta and Entra are two implementations. Adding Ping, JumpCloud, or Google is
-  one more subclass - the reconcile engine doesn't change.
-- **`bridge/reconcile.py`** is provider-agnostic and does the set diffing plus the
-  safety guard; it's covered by offline unit tests.
-- Email is the join key between Jamf inventory and the IdP directory, so Jamf must
-  have user/email populated (via LDAP, SSO, or an enrollment prompt).
-- **No Python to host?** [docs/okta-workflows](docs/okta-workflows) builds the same
-  reconcile contract as a no-code Okta Workflow: same inputs, same set math, same
-  empty-set guard.
+- **[`bridge/providers/base.py`](bridge/providers/base.py)** defines a small `IdentityProvider` interface; Okta and Entra are two implementations. Adding Ping, JumpCloud or Google is one more subclass, and the reconcile engine doesn't change.
+- **[`bridge/reconcile.py`](bridge/reconcile.py)** works with any provider and does the set math plus the safety guard. It's covered by offline unit tests.
+- Email is the join key between Jamf inventory and the directory, so Jamf needs user and email filled in (through LDAP, SSO or an enrollment prompt).
+- **No Python to host?** [docs/okta-workflows](docs/okta-workflows) builds the same reconcile as a no-code Okta Workflow: same inputs, same set math, same empty-set guard.
 
 ## Tests
 
@@ -127,20 +107,20 @@ python -m unittest discover -s tests -v
 
 Covers the reconcile engine, including the empty-set guard that stops a failed Jamf read from emptying an identity group. CI runs them on Python 3.10 and 3.12 on every push.
 
-## Versions
-
-Releases are tagged `vX.Y.Z` on the [releases page](https://github.com/IDavenportWA/jamf-compliance-bridge/releases); what changed in each one is in the [changelog](CHANGELOG.md).
-
 ## Requirements
 
 - Python 3.9+
-- Jamf Pro, plus Okta and/or Entra with the access above
+- Jamf Pro, plus Okta and/or Entra ID with the access above
+
+## More Jamf tools
+
+[jamf-toolkit](https://github.com/IDavenportWA/jamf-toolkit) (home of A.S.H., Agent Self-Heal) and [jamf-fleet-reports](https://github.com/IDavenportWA/jamf-fleet-reports) (read-only compliance, stale-device and drift reports).
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 ## Author
 
-**Isaac Davenport** - IT Systems Engineer specializing in macOS fleet management and IAM
+**Isaac Davenport**, IT Systems Engineer specializing in macOS fleet management and IAM
 [isaacdavenportwa.dev](https://www.isaacdavenportwa.dev) · [LinkedIn](https://www.linkedin.com/in/isaacdavenportwa)
